@@ -104,8 +104,8 @@ function farHillY(x: number): number {
 
 function sceneSvg(): string {
   // the sky reaches above the drawing (tall phones show more of it), so stars and clouds go up there too
-  const stars = Array.from({ length: 70 }, (_, i) => {
-    const x = seeded(i) * 320;
+  const stars = Array.from({ length: 220 }, (_, i) => {
+    const x = -1000 + seeded(i) * 2320;
     const y = -130 + seeded(i + 100) * 320;
     const r = seeded(i + 200) < 0.15 ? 1.8 : seeded(i + 300) < 0.5 ? 1.1 : 0.7;
     return `<circle class="tw" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" style="animation-delay:${(seeded(i + 400) * 4).toFixed(2)}s" />`;
@@ -126,16 +126,16 @@ function sceneSvg(): string {
     })
     .join('');
   // grass blades along the front hill, and some flowers
-  const blades = Array.from({ length: 70 }, (_, i) => {
-    const x = i * 4.6 + seeded(i + 500) * 3;
+  const blades = Array.from({ length: 500 }, (_, i) => {
+    const x = -1000 + i * 4.6 + seeded(i + 500) * 3;
     const top = 272 - 4 * Math.sin((x / 320) * Math.PI * 2) - 2;
     const h = 5 + seeded(i + 600) * 7;
     const lean = (seeded(i + 700) - 0.5) * 6;
     return `<path d="M${x.toFixed(1)} ${(top + 4).toFixed(1)} q${(lean / 2).toFixed(1)} ${(-h / 2).toFixed(1)} ${lean.toFixed(1)} ${(-h).toFixed(1)}" />`;
   }).join('');
   const flowerColors = ['#ff9fb8', '#ffd34d', '#b5e8ff', '#e2c6ff'];
-  const flowers = Array.from({ length: 14 }, (_, i) => {
-    const x = 8 + seeded(i + 800) * 304;
+  const flowers = Array.from({ length: 80 }, (_, i) => {
+    const x = -1000 + seeded(i + 800) * 2320;
     if (Math.abs(x - 160) < 22) return '';
     const y = 280 + seeded(i + 900) * 16;
     const c = flowerColors[i % 4];
@@ -190,7 +190,7 @@ function sceneSvg(): string {
           <g fill="#ecdcaa">${craters}</g>
         </g>
         ${clouds}
-        <path class="hill far" d="M0 246 Q50 226 110 238 T220 232 T320 240 V300 H0 Z" />
+        <path class="hill far" d="M-1000 240 Q-610 226 -220 238 Q-110 222 0 246 Q50 226 110 238 T220 232 T320 240 T430 236 T540 240 Q930 226 1320 240 V300 H-1000 Z" />
         <g class="far-trees">${farTrees}</g>
         <!-- the little house stands on the middle hill; its bottom hides behind the hill line -->
         <g class="house" transform="translate(252 264)">
@@ -209,8 +209,8 @@ ${Array.from({ length: 8 }, (_, i) => `<circle cx="10.5" cy="-45" r="${2.6 + (i 
           <rect class="win" x="7.5" y="-18" width="7" height="7" rx="1" />
           <path class="bars" d="M-10.5 -18 v7 M-14 -14.5 h7 M11 -18 v7 M7.5 -14.5 h7" />
         </g>
-        <path class="hill mid" d="M0 262 Q70 246 140 258 T320 252 V300 H0 Z" fill="url(#hillMid)" />
-        <path class="hill front" d="M0 276 Q80 264 160 272 T320 270 V300 H0 Z" fill="url(#hillFront)" />
+        <path class="hill mid" d="M-1000 258 Q-610 248 -220 256 Q-110 266 0 262 Q70 246 140 258 T320 252 T500 256 T680 252 Q1000 246 1320 256 V300 H-1000 Z" fill="url(#hillMid)" />
+        <path class="hill front" d="M-1000 272 Q-610 264 -220 272 Q-110 280 0 276 Q80 264 160 272 T320 270 T480 272 T640 270 Q980 264 1320 272 V300 H-1000 Z" fill="url(#hillFront)" />
         <g class="blades">${blades}</g>
         <g>${flowers}</g>
         <g class="flies">${flies}</g>
