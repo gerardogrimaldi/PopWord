@@ -1,8 +1,8 @@
 # PopWord
 
 A hangman-style word game in **English and Spanish**. A little kid floats on 6 balloons:
-every wrong letter pops one. Solve the word to get 2 balloons back, and keep going. How many
-words can you solve in a row?
+every wrong letter pops one. Words start short and get longer every level; a hint button shows
+a letter when you're stuck. How far can you go?
 
 Play online: https://gerardogrimaldi.com/PopWord/
 

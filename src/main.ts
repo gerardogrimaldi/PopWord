@@ -1,5 +1,5 @@
 import './style.css';
-import { Game, MAX_BALLOONS, baseLetter } from './core/game.ts';
+import { Game, MAX_BALLOONS, WORDS_PER_LEVEL, baseLetter } from './core/game.ts';
 import { KEYS } from './core/words.ts';
 import type { Lang } from './core/words.ts';
 
@@ -12,6 +12,9 @@ const T = {
     choose: 'Choose your language',
     best: 'Best',
     streak: 'Streak',
+    level: 'Level',
+    levelUp: (n: number) => `Level ${n}!`,
+    levelReached: 'level',
     score: 'Score',
     over: 'Oh no, all popped!',
     theWord: 'The word was',
@@ -22,13 +25,16 @@ const T = {
     words: 'words',
     bestRun: 'Best run',
     newBest: 'New best!',
-    how: 'Wrong letters pop a balloon. Solve a word to get 2 back.',
+    how: 'Wrong letters pop a balloon. Short words first, longer every level.',
   },
   es: {
     tagline: '¡Adiviná la palabra antes de que exploten todos tus globos!',
     choose: 'Elegí tu idioma',
     best: 'Récord',
     streak: 'Racha',
+    level: 'Nivel',
+    levelUp: (n: number) => `¡Nivel ${n}!`,
+    levelReached: 'nivel',
     score: 'Puntos',
     over: '¡Uy, explotaron todos!',
     theWord: 'La palabra era',
@@ -39,7 +45,7 @@ const T = {
     words: 'palabras',
     bestRun: 'Mejor racha',
     newBest: '¡Nuevo récord!',
-    how: 'Cada letra equivocada revienta un globo. Resolvé una palabra y recuperás 2.',
+    how: 'Cada letra equivocada revienta un globo. Primero palabras cortas, más largas en cada nivel.',
   },
 };
 
@@ -56,16 +62,152 @@ const SPOTS: [number, number][] = [
 const HAND: [number, number] = [160, 200];
 
 interface Best {
+  level: number;
   streak: number;
   score: number;
 }
 
 function loadBest(l: Lang): Best {
   try {
-    return { streak: 0, score: 0, ...JSON.parse(localStorage.getItem(BEST_KEY(l)) ?? '{}') };
+    return { level: 1, streak: 0, score: 0, ...JSON.parse(localStorage.getItem(BEST_KEY(l)) ?? '{}') };
   } catch {
-    return { streak: 0, score: 0 };
+    return { level: 1, streak: 0, score: 0 };
   }
+}
+
+// ---- the night scene: sky, moon, hills, grass and the kid ----
+
+/** tiny stable random so the scene looks the same every time */
+function seeded(n: number): number {
+  const x = Math.sin(n * 127.1) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+function sceneSvg(): string {
+  const stars = Array.from({ length: 46 }, (_, i) => {
+    const x = seeded(i) * 320;
+    const y = seeded(i + 100) * 190;
+    const r = seeded(i + 200) < 0.15 ? 1.8 : seeded(i + 300) < 0.5 ? 1.1 : 0.7;
+    return `<circle class="tw" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" style="animation-delay:${(seeded(i + 400) * 4).toFixed(2)}s" />`;
+  }).join('');
+  const sparkles = [[34, 40], [120, 22], [214, 110], [300, 150], [70, 150]]
+    .map(([x, y], i) => `<path class="tw spark" d="M${x} ${y - 5} L${x + 1.2} ${y - 1.2} L${x + 5} ${y} L${x + 1.2} ${y + 1.2} L${x} ${y + 5} L${x - 1.2} ${y + 1.2} L${x - 5} ${y} L${x - 1.2} ${y - 1.2} Z" style="animation-delay:${i * 0.7}s" />`)
+    .join('');
+  const craters = [[-7, -6, 4.5], [6, 4, 3.2], [-3, 9, 2.4], [9, -8, 2], [-11, 4, 1.8]]
+    .map(([x, y, r]) => `<circle cx="${262 + x}" cy="${50 + y}" r="${r}" />`)
+    .join('');
+  // far hill trees: little cypress silhouettes
+  const farTrees = [[22, 236], [38, 240], [94, 232], [228, 230], [244, 234], [298, 238]]
+    .map(([x, y], i) => `<path d="M${x} ${y - 16 - (i % 2) * 5} Q${x + 5} ${y - 6} ${x} ${y + 2} Q${x - 5} ${y - 6} ${x} ${y - 16 - (i % 2) * 5} Z" />`)
+    .join('');
+  // grass blades along the front hill, and some flowers
+  const blades = Array.from({ length: 70 }, (_, i) => {
+    const x = i * 4.6 + seeded(i + 500) * 3;
+    const top = 272 - 4 * Math.sin((x / 320) * Math.PI * 2) - 2;
+    const h = 5 + seeded(i + 600) * 7;
+    const lean = (seeded(i + 700) - 0.5) * 6;
+    return `<path d="M${x.toFixed(1)} ${(top + 4).toFixed(1)} q${(lean / 2).toFixed(1)} ${(-h / 2).toFixed(1)} ${lean.toFixed(1)} ${(-h).toFixed(1)}" />`;
+  }).join('');
+  const flowerColors = ['#ff9fb8', '#ffd34d', '#b5e8ff', '#e2c6ff'];
+  const flowers = Array.from({ length: 14 }, (_, i) => {
+    const x = 8 + seeded(i + 800) * 304;
+    if (Math.abs(x - 160) < 22) return '';
+    const y = 280 + seeded(i + 900) * 16;
+    const c = flowerColors[i % 4];
+    return `<g class="flower"><path d="M${x.toFixed(1)} ${y.toFixed(1)} v-5" />${[0, 72, 144, 216, 288]
+      .map((a) => `<circle cx="${(x + Math.cos((a * Math.PI) / 180) * 2.2).toFixed(1)}" cy="${(y - 6 + Math.sin((a * Math.PI) / 180) * 2.2).toFixed(1)}" r="1.6" fill="${c}" />`)
+      .join('')}<circle cx="${x.toFixed(1)}" cy="${(y - 6).toFixed(1)}" r="1.2" fill="#fff6c4" /></g>`;
+  }).join('');
+  const flies = Array.from({ length: 7 }, (_, i) => `<circle class="fly" cx="${(20 + seeded(i + 1000) * 280).toFixed(1)}" cy="${(220 + seeded(i + 1100) * 50).toFixed(1)}" r="1.6" style="animation-delay:${(i * 0.9).toFixed(1)}s" />`).join('');
+
+  return `
+      <svg viewBox="0 0 320 300" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+        <defs>
+          <radialGradient id="shine" cx="35%" cy="30%" r="60%">
+            <stop offset="0" stop-color="#fff" stop-opacity="0.55" />
+            <stop offset="1" stop-color="#fff" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="moonGlow">
+            <stop offset="0.35" stop-color="#fff3c4" stop-opacity="0.35" />
+            <stop offset="1" stop-color="#fff3c4" stop-opacity="0" />
+          </radialGradient>
+          <linearGradient id="hillFront" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#3f8a6e" />
+            <stop offset="1" stop-color="#245244" />
+          </linearGradient>
+          <linearGradient id="hillMid" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#2d5e5c" />
+            <stop offset="1" stop-color="#1f3f45" />
+          </linearGradient>
+        </defs>
+        <g class="stars">${stars}${sparkles}</g>
+        <line class="shooting" x1="40" y1="30" x2="70" y2="18" />
+        <g class="moon">
+          <circle cx="262" cy="50" r="58" fill="url(#moonGlow)" />
+          <circle cx="262" cy="50" r="22" fill="#fff6d8" />
+          <path d="M262 28 a22 22 0 0 1 0 44 a26 26 0 0 0 0 -44 Z" fill="#efe2b8" opacity="0.6" />
+          <g fill="#ecdcaa">${craters}</g>
+        </g>
+        <g class="cloud c1">
+          <ellipse cx="44" cy="70" rx="36" ry="11" /><ellipse cx="34" cy="62" rx="16" ry="11" /><ellipse cx="56" cy="58" rx="20" ry="14" />
+          <path class="rim" d="M38 52 Q56 42 72 56" />
+        </g>
+        <g class="cloud c2">
+          <ellipse cx="250" cy="150" rx="42" ry="12" /><ellipse cx="236" cy="141" rx="18" ry="11" /><ellipse cx="260" cy="138" rx="22" ry="14" />
+          <path class="rim" d="M244 128 Q262 120 280 134" />
+        </g>
+        <path class="hill far" d="M0 246 Q50 226 110 238 T220 232 T320 240 V300 H0 Z" />
+        <g class="far-trees">${farTrees}</g>
+        <g class="house">
+          <path d="M196 236 h18 v-12 l-9 -8 l-9 8 Z" />
+          <rect class="win" x="202" y="227" width="5" height="5" rx="1" />
+        </g>
+        <path class="hill mid" d="M0 262 Q70 246 140 258 T320 252 V300 H0 Z" fill="url(#hillMid)" />
+        <path class="hill front" d="M0 276 Q80 264 160 272 T320 270 V300 H0 Z" fill="url(#hillFront)" />
+        <g class="blades">${blades}</g>
+        <g>${flowers}</g>
+        <g class="flies">${flies}</g>
+        <g id="rig">
+          <g id="balloons"></g>
+          <g id="kid">
+            <!-- legs, socks and sneakers -->
+            <path class="leg" d="M154 268 q-2 9 -4 14" /><path class="leg" d="M166 268 q2 9 4 14" />
+            <path class="sock" d="M150 280 l-1 4" /><path class="sock" d="M170 280 l1 4" />
+            <path class="shoe" d="M142 286 q0 -5 6 -5 h3 q2 0 2 3 v3 h-11 Z" />
+            <path class="shoe" d="M167 284 q0 -3 2 -3 h3 q6 0 6 5 v1 h-11 Z" />
+            <rect class="sole" x="142" y="286" width="11" height="2" rx="1" /><rect class="sole" x="167" y="286" width="11" height="2" rx="1" />
+            <!-- shorts -->
+            <path class="shorts" d="M146 262 h28 v8 q-3 2 -6 0 l-2 -3 h-12 l-2 3 q-3 2 -6 0 Z" />
+            <!-- scarf tail flapping behind -->
+            <path class="scarf-tail" d="M150 245 q-12 2 -20 -2 q6 6 2 10 q10 0 18 -4 Z" />
+            <!-- arms with sleeves -->
+            <path class="arm" d="M168 248 Q172 222 ${HAND[0]} ${HAND[1] + 3}" />
+            <path class="sleeve" d="M166 244 q6 -2 8 3 l-2 6 q-4 -1 -6 -3 Z" />
+            <path class="arm" d="M150 250 Q138 256 136 266" />
+            <path class="sleeve" d="M152 245 q-8 0 -9 6 l5 3 q3 -3 4 -5 Z" />
+            <circle class="hand" cx="136" cy="267" r="3.4" />
+            <!-- shirt with a star -->
+            <rect class="body" x="146" y="242" width="28" height="23" rx="10" />
+            <path class="star" d="M160 248 l1.8 3.6 4 .6 -2.9 2.8 .7 4 -3.6 -1.9 -3.6 1.9 .7 -4 -2.9 -2.8 4 -.6 Z" />
+            <!-- scarf around the neck -->
+            <rect class="scarf" x="147" y="239" width="26" height="6" rx="3" />
+            <!-- head -->
+            <circle class="ear" cx="143.5" cy="228" r="3.6" /><circle class="ear" cx="176.5" cy="228" r="3.6" />
+            <circle class="head" cx="160" cy="226" r="17" />
+            <path class="hair" d="M142 226 Q141 208 156 206 Q160 201 166 204 Q178 206 178 224 Q173 216 166 215 Q168 219 165 221 Q160 214 152 216 Q147 219 142 226 Z" />
+            <path class="hair" d="M161 205 q3 -7 9 -6 q-4 2 -5 7 Z" />
+            <g id="face">
+              <path class="brow" d="M150 220 q4 -2 7 0" /><path class="brow" d="M163 220 q4 -2 7 0" />
+              <circle class="eye" cx="154" cy="227" r="2.6" /><circle class="eye" cx="166" cy="227" r="2.6" />
+              <circle class="glint" cx="155" cy="226" r="0.9" /><circle class="glint" cx="167" cy="226" r="0.9" />
+              <path class="nose" d="M159.5 230 q1 1.4 2 0" />
+              <path id="mouth" class="mouth" d="M155 234 Q160 238 165 234" />
+              <circle class="blush" cx="149.5" cy="232.5" r="2.8" /><circle class="blush" cx="170.5" cy="232.5" r="2.8" />
+            </g>
+            <circle class="hand" cx="${HAND[0]}" cy="${HAND[1]}" r="3.6" />
+          </g>
+        </g>
+      </svg>`;
 }
 
 // ---- page skeleton ----
@@ -88,39 +230,12 @@ app.innerHTML = `
   <div id="play" class="screen">
     <header class="hud">
       <button class="chip lang-chip" id="toMenu" aria-label="Change language"></button>
-      <div class="stat"><span id="lStreak"></span><b id="streak">0</b></div>
+      <button class="chip hint" id="hint" aria-label="Hint: show one letter">💡 <b id="hints">2</b></button>
+      <div class="stat"><span id="lLevel"></span><b id="level">1</b><i class="dots" id="dots"></i></div>
       <div class="stat"><span id="lScore"></span><b id="score">0</b></div>
     </header>
     <div class="scene" id="scene">
-      <svg viewBox="0 0 320 300" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
-        <defs>
-          <radialGradient id="shine" cx="35%" cy="30%" r="60%">
-            <stop offset="0" stop-color="#fff" stop-opacity="0.55" />
-            <stop offset="1" stop-color="#fff" stop-opacity="0" />
-          </radialGradient>
-        </defs>
-        <g class="stars">${Array.from({ length: 18 }, (_, i) => `<circle cx="${(i * 73) % 320}" cy="${(i * 41) % 170}" r="${i % 3 ? 1 : 1.6}" />`).join('')}</g>
-        <g class="cloud c1"><ellipse cx="40" cy="60" rx="34" ry="12"/><ellipse cx="62" cy="52" rx="20" ry="12"/></g>
-        <g class="cloud c2"><ellipse cx="260" cy="150" rx="40" ry="13"/><ellipse cx="240" cy="142" rx="22" ry="12"/></g>
-        <path class="hill" d="M0 280 Q80 262 160 272 T320 268 V300 H0 Z" />
-        <g id="rig">
-          <g id="balloons"></g>
-          <g id="kid">
-            <path class="leg" d="M154 268 q-2 14 -6 20" /><path class="leg" d="M166 268 q2 14 6 20" />
-            <path class="arm" d="M166 246 Q170 222 ${HAND[0]} ${HAND[1] + 2}" />
-            <path class="arm" d="M150 248 Q138 256 136 266" />
-            <rect class="body" x="146" y="242" width="28" height="30" rx="11" />
-            <circle class="head" cx="160" cy="226" r="17" />
-            <path class="hair" d="M143 224 Q146 205 162 207 Q178 208 177 224 Q170 214 160 216 Q150 214 143 224 Z" />
-            <g id="face">
-              <circle class="eye" cx="154" cy="227" r="2.4" /><circle class="eye" cx="166" cy="227" r="2.4" />
-              <path id="mouth" class="mouth" d="M155 234 Q160 238 165 234" />
-              <circle class="blush" cx="150" cy="233" r="2.6" /><circle class="blush" cx="170" cy="233" r="2.6" />
-            </g>
-            <circle class="hand" cx="${HAND[0]}" cy="${HAND[1]}" r="3.6" />
-          </g>
-        </g>
-      </svg>
+      ${sceneSvg()}
       <div class="toast" id="toast"></div>
     </div>
     <div class="clue" id="clue"></div>
@@ -257,7 +372,13 @@ function renderKeys(): void {
 }
 
 function renderHud(): void {
-  $('streak').textContent = String(game.streak);
+  $('hints').textContent = String(game.hints);
+  const hb = $('hint') as HTMLButtonElement;
+  hb.disabled = game.hints <= 0 || game.status !== 'playing';
+  // nudge you toward the hint when you're about to fall
+  hb.classList.toggle('glow', !hb.disabled && game.balloons <= 2);
+  $('level').textContent = String(game.level);
+  $('dots').innerHTML = Array.from({ length: WORDS_PER_LEVEL }, (_, i) => `<b class="${i < game.levelWords ? 'on' : ''}"></b>`).join('');
   $('score').textContent = String(game.score);
 }
 
@@ -300,18 +421,35 @@ function press(key: string): void {
     $('scene').classList.add('shake');
   }
   render(true);
-  // guess() just changed the status, so read it fresh
+  afterMove();
+}
+
+/** react to the word being solved or the last balloon popping */
+function afterMove(): void {
   const status = game.status as Game['status'];
   if (status === 'solved') {
     const words = T[lang].nice;
-    toast(game.misses === 0 ? `${T[lang].perfect} +${game.lastPoints}` : `${words[game.streak % words.length]} +${game.lastPoints}`, game.misses === 0 ? 'gold' : '');
+    if (game.leveledUp) toast(`${T[lang].levelUp(game.level)} +${game.lastPoints}`, 'gold big');
+    else toast(game.misses === 0 ? `${T[lang].perfect} +${game.lastPoints}` : `${words[game.streak % words.length]} +${game.lastPoints}`, game.misses === 0 ? 'gold' : '');
     navigator.vibrate?.([20, 40, 20]);
-    advanceTimer = window.setTimeout(nextWord, 1300);
+    advanceTimer = window.setTimeout(nextWord, game.leveledUp ? 1800 : 1300);
   } else if (status === 'over') {
     $('rig').classList.add('fall');
     navigator.vibrate?.([60, 40, 120]);
-    setTimeout(showOver, 1400);
+    setTimeout(showOver, 1500);
   }
+}
+
+function hint(): void {
+  const k = game.useHint();
+  if (!k) return;
+  render(true);
+  for (const i of [...game.word].keys()) {
+    if (baseLetter(game.word[i]) !== k) continue;
+    const slot = $('word').children[i] as HTMLElement;
+    slot.classList.add('hinted');
+  }
+  afterMove();
 }
 
 function nextWord(): void {
@@ -330,7 +468,7 @@ function startGame(l: Lang): void {
   document.documentElement.lang = l;
   game = new Game(l);
   const t = T[l];
-  $('lStreak').textContent = t.streak;
+  $('lLevel').textContent = t.level;
   $('lScore').textContent = t.score;
   $('toMenu').textContent = l === 'en' ? 'EN' : 'ES';
   $('rig').classList.remove('fall');
@@ -345,16 +483,16 @@ function showOver(): void {
   const t = T[lang];
   const best = loadBest(lang);
   const isBest = game.streak > best.streak || (game.streak === best.streak && game.score > best.score);
-  if (isBest) localStorage.setItem(BEST_KEY(lang), JSON.stringify({ streak: game.streak, score: game.score }));
+  if (isBest) localStorage.setItem(BEST_KEY(lang), JSON.stringify({ level: game.level, streak: game.streak, score: game.score }));
   $('overTitle').textContent = t.over;
   $('was').textContent = t.theWord;
   $('reveal').innerHTML = [...game.word]
     .map((ch) => `<span class="${game.tried.has(baseLetter(ch)) ? '' : 'missed'}">${ch}</span>`)
     .join('');
   $('stats').innerHTML = `
+    <div><b>${game.level}</b><span>${t.levelReached}</span></div>
     <div><b>${game.streak}</b><span>${t.words}</span></div>
-    <div><b>${game.score}</b><span>${t.score}</span></div>
-    <div><b>${Math.max(best.streak, game.streak)}</b><span>${t.bestRun}</span></div>`;
+    <div><b>${game.score}</b><span>${t.score}</span></div>`;
   $('newbest').textContent = isBest && game.streak > 0 ? t.newBest : '';
   $('again').textContent = t.again;
   $('langBtn').textContent = t.language;
@@ -374,7 +512,7 @@ function showMenu(): void {
   $('choose').textContent = t.choose;
   for (const l of ['en', 'es'] as Lang[]) {
     const b = loadBest(l);
-    $(`best-${l}`).textContent = b.streak > 0 ? `${T[l].best}: ${b.streak} ${T[l].words}` : T[l].how;
+    $(`best-${l}`).textContent = b.streak > 0 ? `${T[l].best}: ${T[l].level} ${b.level} · ${b.streak} ${T[l].words}` : T[l].how;
     document.querySelector(`.lang[data-lang="${l}"]`)!.classList.toggle('last', l === lang);
   }
   showScreen('menu');
@@ -382,6 +520,7 @@ function showMenu(): void {
 
 for (const b of document.querySelectorAll<HTMLButtonElement>('.lang')) b.addEventListener('click', () => startGame(b.dataset.lang as Lang));
 $('toMenu').addEventListener('click', showMenu);
+$('hint').addEventListener('click', hint);
 $('again').addEventListener('click', () => startGame(lang));
 $('langBtn').addEventListener('click', showMenu);
 $('scene').addEventListener('click', () => {

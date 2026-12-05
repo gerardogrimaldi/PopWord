@@ -3,8 +3,13 @@ import type { Category, Lang } from './words.ts';
 
 /** balloons at the start, and the most you can hold */
 export const MAX_BALLOONS = 6;
-/** balloons you get back for every word you solve */
-export const REFILL = 2;
+/** balloons you get back for every word you solve (a new level refills them all) */
+export const REFILL = 1;
+/** words to solve on each level */
+export const WORDS_PER_LEVEL = 3;
+/** hints at the start, one more each level, never more than MAX_HINTS */
+export const START_HINTS = 2;
+export const MAX_HINTS = 5;
 
 /**
  * The key that fills a letter: accents and diaeresis are dropped (Á → A, Ü → U),
@@ -16,15 +21,13 @@ export function baseLetter(ch: string): string {
   return up.normalize('NFD').replace(/\p{M}/gu, ''); // drop accent marks
 }
 
-/**
- * Which word lengths can come up: [shortest, longest] letters.
- * Short words are the hardest in hangman (few letters to find), so they come later.
- */
-export function lengthBand(streak: number): [number, number] {
-  if (streak < 4) return [6, 9];
-  if (streak < 8) return [5, 9];
-  if (streak < 12) return [4, 10];
-  return [3, 12];
+/** word lengths on each level: [shortest, longest] letters; short words first, then longer */
+export const LEVEL_BANDS: [number, number][] = [
+  [3, 4], [4, 4], [4, 5], [5, 5], [5, 6], [6, 6], [6, 7], [7, 7], [7, 8], [8, 9], [9, 12],
+];
+
+export function lengthBand(level: number): [number, number] {
+  return LEVEL_BANDS[Math.min(level, LEVEL_BANDS.length) - 1];
 }
 
 export interface Pick {
@@ -32,9 +35,9 @@ export interface Pick {
   category: Category;
 }
 
-/** a word for this streak that hasn't come up yet this run */
-export function pickWord(lang: Lang, streak: number, used: Set<string>, rng: () => number): Pick {
-  const [lo, hi] = lengthBand(streak);
+/** a word for this level that hasn't come up yet this run */
+export function pickWord(lang: Lang, level: number, used: Set<string>, rng: () => number): Pick {
+  const [lo, hi] = lengthBand(level);
   const all: Pick[] = [];
   for (const category of WORDS[lang]) for (const word of category.words) all.push({ word, category });
   let pool = all.filter((p) => !used.has(p.word) && p.word.length >= lo && p.word.length <= hi);
@@ -52,8 +55,17 @@ export class Game {
   readonly lang: Lang;
   readonly rng: () => number;
   balloons = MAX_BALLOONS;
+  /** words solved this run */
   streak = 0;
   score = 0;
+  level = 1;
+  /** words solved on the current level */
+  levelWords = 0;
+  /** the last solved word finished a level */
+  leveledUp = false;
+  hints = START_HINTS;
+  /** a hint was used on this word (no "perfect" bonus) */
+  hinted = false;
   status: 'playing' | 'solved' | 'over' = 'playing';
   word = '';
   category!: Category;
@@ -73,14 +85,27 @@ export class Game {
   }
 
   nextWord(): void {
-    const p = pickWord(this.lang, this.streak, this.used, this.rng);
+    const p = pickWord(this.lang, this.level, this.used, this.rng);
     this.used.add(p.word);
     this.word = p.word;
     this.category = p.category;
     this.shown = [...p.word].map(() => false);
     this.tried.clear();
     this.misses = 0;
+    this.hinted = false;
     this.status = 'playing';
+  }
+
+  /** spend a hint: shows one letter that is still hidden (every copy of it). Returns that letter. */
+  useHint(): string | null {
+    if (this.status !== 'playing' || this.hints <= 0) return null;
+    const hidden = [...new Set([...this.word].filter((_, i) => !this.shown[i]).map(baseLetter))];
+    if (hidden.length === 0) return null;
+    const k = hidden[Math.floor(this.rng() * hidden.length)];
+    this.hints--;
+    this.hinted = true;
+    this.guess(k);
+    return k;
   }
 
   /** press a letter key */
@@ -115,8 +140,18 @@ export class Game {
     this.status = 'solved';
     this.streak++;
     // longer words and fewer mistakes are worth more
-    this.lastPoints = 10 + this.word.length * 5 + (this.misses === 0 ? 25 : 0);
+    this.lastPoints = 10 + this.word.length * 5 + (this.misses === 0 && !this.hinted ? 25 : 0);
     this.score += this.lastPoints;
-    this.balloons = Math.min(MAX_BALLOONS, this.balloons + REFILL);
+    this.levelWords++;
+    this.leveledUp = this.levelWords >= WORDS_PER_LEVEL;
+    if (this.leveledUp) {
+      // new level: longer words, and every balloon comes back
+      this.level++;
+      this.levelWords = 0;
+      this.balloons = MAX_BALLOONS;
+      this.hints = Math.min(MAX_HINTS, this.hints + 1);
+    } else {
+      this.balloons = Math.min(MAX_BALLOONS, this.balloons + REFILL);
+    }
   }
 }

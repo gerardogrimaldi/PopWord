@@ -1,5 +1,5 @@
 // Word list check + balance bots. Run: npm run sim
-import { Game, baseLetter } from '../src/core/game.ts';
+import { Game, LEVEL_BANDS, baseLetter } from '../src/core/game.ts';
 import { KEYS, WORDS } from '../src/core/words.ts';
 import type { Lang } from '../src/core/words.ts';
 import { mulberry32 } from '../src/core/rng.ts';
@@ -27,6 +27,10 @@ for (const lang of ['en', 'es'] as Lang[]) {
       seen.set(word, c.label);
     }
   }
+  LEVEL_BANDS.forEach(([lo, hi], i) => {
+    const n = WORDS[lang].reduce((a, c) => a + c.words.filter((wd) => wd.length >= lo && wd.length <= hi).length, 0);
+    if (n < 12) fail(`${lang} level ${i + 1} (${lo}-${hi} letters): only ${n} words`);
+  });
   console.log(`${lang}: ${total} words in ${WORDS[lang].length} categories · lengths ${JSON.stringify(lengths)}`);
 }
 
