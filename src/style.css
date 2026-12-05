@@ -79,9 +79,10 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .cloud .rim { fill: none; stroke: rgba(255, 246, 216, 0.22); stroke-width: 1.5; stroke-linecap: round; }
 .cloud.c2 { animation-duration: 40s; animation-direction: reverse; }
 @keyframes drift { 50% { transform: translateX(30px); } }
-.hill.far { fill: #262f5c; }
-.far-trees { fill: #1f2650; }
-.house path { fill: #1f2650; }
+.hill.far { fill: #1f2548; }
+.far-trees { fill: #181d3d; }
+.house path, .house .chimney { fill: #1f2a4a; }
+.house .roof { fill: none; stroke: #172038; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .house .win { fill: #ffd34d; animation: twinkle 5s ease-in-out infinite; }
 .blades { fill: none; stroke: #57a983; stroke-width: 1.4; stroke-linecap: round; }
 .flower path { stroke: #3f8a6e; stroke-width: 1; }

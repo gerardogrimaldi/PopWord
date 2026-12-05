@@ -83,6 +83,25 @@ function seeded(n: number): number {
   return x - Math.floor(x);
 }
 
+/** height of the far hill's top edge at x (it's 3 curves: see the "hill far" path below) */
+function farHillY(x: number): number {
+  const segs: [number, number, number, number, number, number][] = [
+    [0, 246, 50, 226, 110, 238],
+    [110, 238, 170, 250, 220, 232],
+    [220, 232, 270, 214, 320, 240],
+  ];
+  const s = segs.find((g) => x <= g[4]) ?? segs[2];
+  const q = (a: number, b: number, c: number, t: number) => (1 - t) * (1 - t) * a + 2 * t * (1 - t) * b + t * t * c;
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 30; i++) {
+    const mid = (lo + hi) / 2;
+    if (q(s[0], s[2], s[4], mid) < x) lo = mid;
+    else hi = mid;
+  }
+  return q(s[1], s[3], s[5], lo);
+}
+
 function sceneSvg(): string {
   const stars = Array.from({ length: 46 }, (_, i) => {
     const x = seeded(i) * 320;
@@ -96,9 +115,14 @@ function sceneSvg(): string {
   const craters = [[-7, -6, 4.5], [6, 4, 3.2], [-3, 9, 2.4], [9, -8, 2], [-11, 4, 1.8]]
     .map(([x, y, r]) => `<circle cx="${262 + x}" cy="${50 + y}" r="${r}" />`)
     .join('');
-  // far hill trees: little cypress silhouettes
-  const farTrees = [[22, 236], [38, 240], [94, 232], [228, 230], [244, 234], [298, 238]]
-    .map(([x, y], i) => `<path d="M${x} ${y - 16 - (i % 2) * 5} Q${x + 5} ${y - 6} ${x} ${y + 2} Q${x - 5} ${y - 6} ${x} ${y - 16 - (i % 2) * 5} Z" />`)
+  // far hill trees: little cypress silhouettes, planted on the hill line
+  const farTrees = [22, 38, 94, 176, 262, 298]
+    .map((x) => [x, farHillY(x) + 4])
+    .map(([x, y], i) => {
+      // a little pine: trunk into the ground, two stacked layers, wide at the bottom
+      const h = 16 + (i % 2) * 5;
+      return `<rect x="${x - 1.5}" y="${y - 4}" width="3" height="8" /><path d="M${x - 8} ${y - 3} L${x} ${y - h * 0.65} L${x + 8} ${y - 3} Z M${x - 6} ${y - h * 0.45} L${x} ${y - h} L${x + 6} ${y - h * 0.45} Z" />`;
+    })
     .join('');
   // grass blades along the front hill, and some flowers
   const blades = Array.from({ length: 70 }, (_, i) => {
@@ -158,9 +182,12 @@ function sceneSvg(): string {
         </g>
         <path class="hill far" d="M0 246 Q50 226 110 238 T220 232 T320 240 V300 H0 Z" />
         <g class="far-trees">${farTrees}</g>
+        <!-- the little house stands on the middle hill; its bottom hides behind the hill line -->
         <g class="house">
-          <path d="M196 236 h18 v-12 l-9 -8 l-9 8 Z" />
-          <rect class="win" x="202" y="227" width="5" height="5" rx="1" />
+          <path d="M228 268 v-14 l11 -10 l11 10 v14 Z" />
+          <path class="roof" d="M225 255 l14 -13 l14 13" />
+          <rect class="chimney" x="244" y="243" width="4" height="7" />
+          <rect class="win" x="236" y="253" width="6" height="6" rx="1" />
         </g>
         <path class="hill mid" d="M0 262 Q70 246 140 258 T320 252 V300 H0 Z" fill="url(#hillMid)" />
         <path class="hill front" d="M0 276 Q80 264 160 272 T320 270 V300 H0 Z" fill="url(#hillFront)" />
