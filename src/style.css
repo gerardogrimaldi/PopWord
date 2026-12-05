@@ -123,17 +123,20 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
   100% { transform: translateY(900px) rotate(320deg); }
 }
 
-.balloon .string { fill: none; stroke: rgba(255, 255, 255, 0.55); stroke-width: 1.3; }
+.string { fill: none; stroke: rgba(235, 238, 255, 0.7); stroke-width: 1.1; stroke-linecap: round; }
+.string.gone { display: none; }
+.string.pop { animation: fade 0.3s forwards; }
+.string.inflate { animation: fade 0.4s reverse; }
+.tie { fill: #eef0ff; }
+#rig.empty .tie { display: none; }
 .balloon .burst { opacity: 0; stroke-width: 3; stroke-linecap: round; }
 .balloon.gone { display: none; }
 .balloon.pop .skin { animation: popskin 0.25s forwards; }
-.balloon.pop .string { animation: fade 0.3s forwards; }
 .balloon.pop .burst { animation: burst 0.38s forwards; }
 @keyframes popskin { 40% { transform: scale(1.25); } 100% { transform: scale(1.5); opacity: 0; } }
 @keyframes burst { 0% { opacity: 1; transform: scale(0.6); } 100% { opacity: 0; transform: scale(1.4); } }
 @keyframes fade { to { opacity: 0; } }
 .balloon.inflate .skin { animation: inflate 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); }
-.balloon.inflate .string { animation: fade 0.4s reverse; }
 @keyframes inflate { from { transform: scale(0.1); } }
 
 #kid .body { fill: #5a8dff; }

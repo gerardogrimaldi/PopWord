@@ -215,7 +215,9 @@ ${Array.from({ length: 8 }, (_, i) => `<circle cx="10.5" cy="-45" r="${2.6 + (i 
         <g>${flowers}</g>
         <g class="flies">${flies}</g>
         <g id="rig">
+          <g id="strings"></g>
           <g id="balloons"></g>
+          <circle class="tie" cx="${HAND[0]}" cy="${HAND[1] - 2}" r="2.4" />
           <g id="kid">
             <!-- legs, socks and sneakers -->
             <path class="leg" d="M154 268 q-2 9 -4 14" /><path class="leg" d="M166 268 q2 9 4 14" />
@@ -314,15 +316,22 @@ let advanceTimer = 0;
 
 function buildBalloons(): void {
   const g = $('balloons');
+  const strings = $('strings');
   g.innerHTML = '';
-  // draw back to front: strings first, then balloons from top to bottom
+  strings.innerHTML = '';
+  // every string sits behind every balloon, running from its knot down to the hand
   SPOTS.forEach(([x, y], i) => {
+    const str = document.createElementNS(svgNS, 'path');
+    str.setAttribute('class', 'string');
+    str.id = `s${i}`;
+    const ky = y + 33;
+    str.setAttribute('d', `M${x} ${ky} C${x} ${ky + 22} ${HAND[0] + (x - HAND[0]) * 0.25} ${HAND[1] - 26} ${HAND[0]} ${HAND[1] - 2}`);
+    strings.appendChild(str);
     const b = document.createElementNS(svgNS, 'g');
     b.setAttribute('class', 'balloon');
     b.id = `b${i}`;
     const c = COLORS[i];
     b.innerHTML = `
-      <path class="string" d="M${x} ${y + 31} Q${(x + HAND[0]) / 2 + (x < HAND[0] ? 8 : -8)} ${(y + HAND[1]) / 2 + 10} ${HAND[0]} ${HAND[1]}" />
       <g class="skin" style="transform-origin:${x}px ${y}px">
         <ellipse cx="${x}" cy="${y}" rx="25" ry="30" fill="${c}" />
         <ellipse cx="${x}" cy="${y}" rx="25" ry="30" fill="url(#shine)" />
@@ -341,24 +350,27 @@ function buildBalloons(): void {
 /** show the right number of balloons; animate the ones that change */
 function syncBalloons(animate: boolean): void {
   for (let i = 0; i < MAX_BALLOONS; i++) {
-    const b = $(`b${i}`);
+    const els = [$(`b${i}`), $(`s${i}`)]; // the balloon and its string change together
     const want = i < game.balloons;
-    const has = !b.classList.contains('gone');
-    if (want && !has) {
-      b.classList.remove('gone', 'pop');
-      if (animate) {
-        b.classList.remove('inflate');
-        void b.getBoundingClientRect();
-        b.classList.add('inflate');
+    const has = !els[0].classList.contains('gone');
+    for (const el of els) {
+      if (want && !has) {
+        el.classList.remove('gone', 'pop');
+        if (animate) {
+          el.classList.remove('inflate');
+          void el.getBoundingClientRect();
+          el.classList.add('inflate');
+        }
+      } else if (!want && has) {
+        if (animate) {
+          el.classList.remove('inflate');
+          el.classList.add('pop');
+          setTimeout(() => el.classList.add('gone'), 380);
+        } else el.classList.add('gone');
       }
-    } else if (!want && has) {
-      if (animate) {
-        b.classList.remove('inflate');
-        b.classList.add('pop');
-        setTimeout(() => b.classList.add('gone'), 380);
-      } else b.classList.add('gone');
     }
   }
+  $('rig').classList.toggle('empty', game.balloons === 0);
   // fewer balloons, the lower you float
   $('rig').style.setProperty('--sink', `${(MAX_BALLOONS - game.balloons) * 6}px`);
   const mouth = $('mouth');
