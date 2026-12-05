@@ -257,7 +257,7 @@ app.innerHTML = `
   <div id="play" class="screen">
     <header class="hud">
       <button class="chip lang-chip" id="toMenu" aria-label="Change language"></button>
-      <button class="chip hint" id="hint" aria-label="Hint: show one letter">💡 <b id="hints">1</b></button>
+      <button class="chip hint" id="hint" aria-label="Hint: show one letter">💡 <b id="hints">2</b></button>
       <div class="stat"><span id="lLevel"></span><b id="level">1</b><i class="dots" id="dots"></i></div>
       <div class="stat"><span id="lScore"></span><b id="score">0</b></div>
     </header>
