@@ -7,9 +7,8 @@ export const MAX_BALLOONS = 6;
 export const REFILL = 1;
 /** words to solve on each level */
 export const WORDS_PER_LEVEL = 3;
-/** hints at the start, one more each level, never more than MAX_HINTS */
-export const START_HINTS = 2;
-export const MAX_HINTS = 5;
+/** hints you get on every word (they don't carry over) */
+export const HINTS_PER_WORD = 1;
 
 /**
  * The key that fills a letter: accents and diaeresis are dropped (Á → A, Ü → U),
@@ -63,7 +62,7 @@ export class Game {
   levelWords = 0;
   /** the last solved word finished a level */
   leveledUp = false;
-  hints = START_HINTS;
+  hints = HINTS_PER_WORD;
   /** a hint was used on this word (no "perfect" bonus) */
   hinted = false;
   status: 'playing' | 'solved' | 'over' = 'playing';
@@ -93,6 +92,7 @@ export class Game {
     this.tried.clear();
     this.misses = 0;
     this.hinted = false;
+    this.hints = HINTS_PER_WORD;
     this.status = 'playing';
   }
 
@@ -149,7 +149,6 @@ export class Game {
       this.level++;
       this.levelWords = 0;
       this.balloons = MAX_BALLOONS;
-      this.hints = Math.min(MAX_HINTS, this.hints + 1);
     } else {
       this.balloons = Math.min(MAX_BALLOONS, this.balloons + REFILL);
     }

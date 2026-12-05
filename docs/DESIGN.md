@@ -10,8 +10,8 @@
 - 6 balloons at the start. A wrong letter pops one; the kid floats a little lower.
 - **Levels:** 3 words per level. Level 1 has 3–4 letter words, and every level the words get a
   step longer (4, 4–5, 5, 5–6 … up to 9–12 letters).
-- Solving a word gives 1 balloon back; finishing a level refills all 6 and adds a hint.
-- **Hint button** (top bar): shows one hidden letter. 2 at the start, +1 per level, max 5.
+- Solving a word gives 1 balloon back; finishing a level refills all 6.
+- **Hint button** (top bar): shows one hidden letter. 1 hint on every word, it doesn't carry over.
   It glows when you're down to 2 balloons. A hinted word doesn't get the "perfect" bonus.
 - The last balloon pops → the kid hops, spins and falls off the bottom of the screen.
 - Each word shows its category (🐾 Animal, 🍎 Food / Comida…).
