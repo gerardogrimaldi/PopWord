@@ -103,13 +103,14 @@ function farHillY(x: number): number {
 }
 
 function sceneSvg(): string {
-  const stars = Array.from({ length: 46 }, (_, i) => {
+  // the sky reaches above the drawing (tall phones show more of it), so stars and clouds go up there too
+  const stars = Array.from({ length: 70 }, (_, i) => {
     const x = seeded(i) * 320;
-    const y = seeded(i + 100) * 190;
+    const y = -130 + seeded(i + 100) * 320;
     const r = seeded(i + 200) < 0.15 ? 1.8 : seeded(i + 300) < 0.5 ? 1.1 : 0.7;
     return `<circle class="tw" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" style="animation-delay:${(seeded(i + 400) * 4).toFixed(2)}s" />`;
   }).join('');
-  const sparkles = [[34, 40], [120, 22], [214, 110], [300, 150], [70, 150]]
+  const sparkles = [[34, 40], [120, 22], [214, 110], [300, 150], [70, 150], [190, -40], [40, -90], [280, -70]]
     .map(([x, y], i) => `<path class="tw spark" d="M${x} ${y - 5} L${x + 1.2} ${y - 1.2} L${x + 5} ${y} L${x + 1.2} ${y + 1.2} L${x} ${y + 5} L${x - 1.2} ${y + 1.2} L${x - 5} ${y} L${x - 1.2} ${y - 1.2} Z" style="animation-delay:${i * 0.7}s" />`)
     .join('');
   const craters = [[-7, -6, 4.5], [6, 4, 3.2], [-3, 9, 2.4], [9, -8, 2], [-11, 4, 1.8]]
@@ -142,6 +143,22 @@ function sceneSvg(): string {
       .map((a) => `<circle cx="${(x + Math.cos((a * Math.PI) / 180) * 2.2).toFixed(1)}" cy="${(y - 6 + Math.sin((a * Math.PI) / 180) * 2.2).toFixed(1)}" r="1.6" fill="${c}" />`)
       .join('')}<circle cx="${x.toFixed(1)}" cy="${(y - 6).toFixed(1)}" r="1.2" fill="#fff6c4" /></g>`;
   }).join('');
+  // puffy clouds of different sizes; each drifts at its own pace, some pass over the moon
+  const clouds = (
+    [
+      [44, 66, 1, 30, 0.12], [250, 150, 1.1, 42, 0.12], [150, 28, 0.7, 36, 0.09], [300, 96, 0.8, 26, 0.1],
+      [92, 124, 0.6, 22, 0.08], [205, 192, 0.85, 34, 0.1], [20, 178, 0.65, 40, 0.08], [236, 40, 0.75, 24, 0.14],
+      [70, -20, 0.9, 38, 0.1], [230, -60, 1, 32, 0.09], [120, -105, 0.7, 28, 0.08], [300, -10, 0.6, 44, 0.1],
+    ] as [number, number, number, number, number][]
+  )
+    .map(([x, y, s, dur, a], i) => `
+        <g class="cloud" style="--dur:${dur}s;--dx:${i % 2 ? -26 : 30}px;--a:${a}">
+          <g transform="translate(${x} ${y}) scale(${s})">
+            <ellipse cx="0" cy="4" rx="38" ry="11" /><ellipse cx="-12" cy="-4" rx="17" ry="11" /><ellipse cx="10" cy="-8" rx="21" ry="14" /><ellipse cx="26" cy="0" rx="12" ry="8" />
+            <path class="rim" d="M-4 -18 Q12 -27 30 -12" />
+          </g>
+        </g>`)
+    .join('');
   const flies = Array.from({ length: 7 }, (_, i) => `<circle class="fly" cx="${(20 + seeded(i + 1000) * 280).toFixed(1)}" cy="${(220 + seeded(i + 1100) * 50).toFixed(1)}" r="1.6" style="animation-delay:${(i * 0.9).toFixed(1)}s" />`).join('');
 
   return `
@@ -172,22 +189,25 @@ function sceneSvg(): string {
           <path d="M262 28 a22 22 0 0 1 0 44 a26 26 0 0 0 0 -44 Z" fill="#efe2b8" opacity="0.6" />
           <g fill="#ecdcaa">${craters}</g>
         </g>
-        <g class="cloud c1">
-          <ellipse cx="44" cy="70" rx="36" ry="11" /><ellipse cx="34" cy="62" rx="16" ry="11" /><ellipse cx="56" cy="58" rx="20" ry="14" />
-          <path class="rim" d="M38 52 Q56 42 72 56" />
-        </g>
-        <g class="cloud c2">
-          <ellipse cx="250" cy="150" rx="42" ry="12" /><ellipse cx="236" cy="141" rx="18" ry="11" /><ellipse cx="260" cy="138" rx="22" ry="14" />
-          <path class="rim" d="M244 128 Q262 120 280 134" />
-        </g>
+        ${clouds}
         <path class="hill far" d="M0 246 Q50 226 110 238 T220 232 T320 240 V300 H0 Z" />
         <g class="far-trees">${farTrees}</g>
         <!-- the little house stands on the middle hill; its bottom hides behind the hill line -->
-        <g class="house">
-          <path d="M228 268 v-14 l11 -10 l11 10 v14 Z" />
-          <path class="roof" d="M225 255 l14 -13 l14 13" />
-          <rect class="chimney" x="244" y="243" width="4" height="7" />
-          <rect class="win" x="236" y="253" width="6" height="6" rx="1" />
+        <g class="house" transform="translate(252 264)">
+          <g class="smoke">
+${Array.from({ length: 8 }, (_, i) => `<circle cx="10.5" cy="-45" r="${2.6 + (i % 3) * 0.5}" style="animation-delay:${(i * 0.6).toFixed(1)}s" />`).join('')}
+          </g>
+          <rect class="chimney" x="7" y="-42" width="7" height="14" />
+          <rect class="chimney-top" x="6" y="-44" width="9" height="3" rx="1" />
+          <rect class="wall" x="-17" y="-24" width="34" height="24" />
+          <rect class="wall-shade" x="9" y="-24" width="8" height="24" />
+          <path class="roof" d="M-22 -22 L0 -40 L22 -22 Z" />
+          <path class="eave" d="M-23 -22 L0 -41 L23 -22" />
+          <path class="door" d="M-4 -1 v-10 a4 4 0 0 1 8 0 v10 Z" />
+          <circle class="knob" cx="2" cy="-6" r="0.8" />
+          <rect class="win" x="-14" y="-18" width="7" height="7" rx="1" />
+          <rect class="win" x="7.5" y="-18" width="7" height="7" rx="1" />
+          <path class="bars" d="M-10.5 -18 v7 M-14 -14.5 h7 M11 -18 v7 M7.5 -14.5 h7" />
         </g>
         <path class="hill mid" d="M0 262 Q70 246 140 258 T320 252 V300 H0 Z" fill="url(#hillMid)" />
         <path class="hill front" d="M0 276 Q80 264 160 272 T320 270 V300 H0 Z" fill="url(#hillFront)" />

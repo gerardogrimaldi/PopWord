@@ -75,15 +75,32 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 }
 .moon { animation: moonbob 8s ease-in-out infinite; }
 @keyframes moonbob { 50% { transform: translateY(2px); } }
-.cloud { fill: rgba(190, 196, 255, 0.12); animation: drift 28s linear infinite; }
+.cloud { fill: rgba(190, 196, 255, var(--a, 0.12)); animation: drift var(--dur, 30s) ease-in-out infinite; }
 .cloud .rim { fill: none; stroke: rgba(255, 246, 216, 0.22); stroke-width: 1.5; stroke-linecap: round; }
-.cloud.c2 { animation-duration: 40s; animation-direction: reverse; }
-@keyframes drift { 50% { transform: translateX(30px); } }
+@keyframes drift { 50% { transform: translateX(var(--dx, 30px)); } }
 .hill.far { fill: #1f2548; }
 .far-trees { fill: #181d3d; }
-.house path, .house .chimney { fill: #1f2a4a; }
-.house .roof { fill: none; stroke: #172038; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-.house .win { fill: #ffd34d; animation: twinkle 5s ease-in-out infinite; }
+.house .wall { fill: #3a4677; }
+.house .wall-shade { fill: #313c69; }
+.house .roof { fill: #6b3a52; }
+.house .eave { fill: none; stroke: #4e2a3d; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.house .chimney { fill: #5a4a6a; }
+.house .chimney-top { fill: #4a3c58; }
+.house .door { fill: #2a1f3d; }
+.house .knob { fill: #ffd34d; }
+.house .win { fill: #ffd34d; }
+.house .bars { stroke: #8a6a1a; stroke-width: 1; }
+.smoke circle { fill: rgba(220, 225, 255, 0.55); opacity: 0; animation: smoke 4.8s linear infinite; }
+/* each puff drifts up in a lazy S, leaning with the wind, growing and fading */
+@keyframes smoke {
+  0% { transform: translate(0, 0) scale(0.5); opacity: 0; }
+  8% { opacity: 0.85; }
+  25% { transform: translate(3px, -10px) scale(1); }
+  50% { transform: translate(-1px, -22px) scale(1.6); opacity: 0.6; }
+  75% { transform: translate(9px, -34px) scale(2.2); opacity: 0.35; }
+  100% { transform: translate(20px, -46px) scale(2.9); opacity: 0; }
+}
+.smoke circle { transform-box: fill-box; transform-origin: center; }
 .blades { fill: none; stroke: #57a983; stroke-width: 1.4; stroke-linecap: round; }
 .flower path { stroke: #3f8a6e; stroke-width: 1; }
 .fly { fill: #e9ff8a; filter: drop-shadow(0 0 2px #e9ff8a); animation: fly 4s ease-in-out infinite; }
